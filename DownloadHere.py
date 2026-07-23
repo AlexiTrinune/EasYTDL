@@ -4,6 +4,7 @@ import sys
 import tkinter as tk
 from pathlib import Path
 
+GUI_VERSION = "0.0.8"
 
 #Text updates in GUI
 class ConsoleRedirector:
@@ -19,25 +20,54 @@ class ConsoleRedirector:
 
 root = tk.Tk()
 root.title("YTD")
-root.geometry("400x160")  # set the window size to 400x160
+root.geometry("650x520") # set the window size to 650x520
+root.resizable(False, False)
 
 droppoint = Path.home() / "Downloads" / "Video Downloads" # Video destination (fixed to Downloads folder now)
 print(droppoint)
 
+import threading
+from yt_dlp import YoutubeDL
+
 def run_youtube_dl(input_url):
+    threading.Thread(
+        target=download_video,
+        args=(input_url,),
+        daemon=True
+    ).start()
+
+
+def download_video(input_url):
     if not os.path.exists(droppoint):
         os.makedirs(droppoint)
 
-    print("Starting")
-    output_path = os.path.join(droppoint, "%(title)s.%(ext)s")
-    cmd = f'yt-dlp.exe -vU -f best -o "{output_path}" -P {os.path.join(droppoint)} "{input_url}"'
+    print("Starting download...")
+
+    def progress_hook(d):
+        if d["status"] == "downloading":
+            percent = d.get("_percent_str", "").strip()
+            speed = d.get("_speed_str", "").strip()
+            eta = d.get("_eta_str", "").strip()
+
+            print(f"\rDownloading: {percent} | {speed} | ETA: {eta}", end="")
+
+        elif d["status"] == "finished":
+            print("\nDownload complete. Processing video...")
+
+    ydl_opts = {
+        "format": "best",
+        "outtmpl": os.path.join(droppoint, "%(title)s.%(ext)s"),
+        "progress_hooks": [progress_hook],
+    }
 
     try:
-        subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=True, text=True)
-        show_finish_window()
+        with YoutubeDL(ydl_opts) as ydl:
+            ydl.download([input_url])
 
+        print("Finished!")
+        root.after(0, show_finish_window)
 
-    except subprocess.CalledProcessError as e:
+    except Exception as e:
         print(f"Error: {e}")
 
 def show_finish_window():
@@ -55,11 +85,23 @@ def show_finish_window():
 
 def update_ytdl():
     print("Starting Update")
-    cmd = "yt-dlp.exe -U -vU --no-check-certificate"
+
+    cmd = ["yt-dlp.exe", "-U", "-vU", "--no-check-certificate"]
 
     try:
-        subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=True)
-    except subprocess.CalledProcessError as e:
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True
+        )
+
+        print("Return code:", result.returncode)
+        print(result.stdout)
+
+        if result.stderr:
+            print(result.stderr)
+
+    except Exception as e:
         print(f"Error: {e}")
 
 def open_folder():
@@ -67,6 +109,17 @@ def open_folder():
     if not os.path.exists(droppoint):
         os.makedirs(droppoint)
     os.startfile(droppoint)  # download folder
+
+def get_ytdlp_version():
+    try:
+        result = subprocess.run(
+            ["yt-dlp.exe", "--version"],
+            capture_output=True,
+            text=True
+        )
+        return result.stdout.strip()
+    except Exception:
+        return "Unknown"
 
 # Create a label and text box for the input URL, and move the download button beside it
 url_frame = tk.Frame(root)
@@ -90,9 +143,13 @@ update_button.pack(pady=5)
 open_button = tk.Button(root, text="Open Folder", command=open_folder)
 open_button.pack(pady=5)
 
+# Frame to hold the output
+output_frame = tk.Frame(root)
+output_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
 # Create a Text widget for displaying output
-output_text = tk.Text(root, wrap='word', height=15, width=60)
-output_text.pack(padx=10, pady=10)
+output_text = tk.Text(output_frame, wrap="word")
+output_text.pack(fill=tk.BOTH, expand=True)
 
 # Create a scrollbar for the Text widget
 scrollbar = tk.Scrollbar(root, command=output_text.yview)
@@ -101,5 +158,14 @@ output_text.config(yscrollcommand=scrollbar.set)
 
 # Redirect sys.stdout to the custom ConsoleRedirector
 sys.stdout = ConsoleRedirector(output_text)
+
+# Version information
+version_label = tk.Label(
+    root,
+    text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}",
+    font=("Segoe UI", 8),
+    fg="gray"
+)
+version_label.pack(side=tk.BOTTOM, pady=(0, 5))
 
 root.mainloop()

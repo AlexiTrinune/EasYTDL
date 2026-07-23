@@ -4,13 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="ea9dfc76-b690-4c24-a814-4039d35987a7" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/YTDLremake.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/DownloadHere.py" afterDir="false" />
+    <list default="true" id="ea9dfc76-b690-4c24-a814-4039d35987a7" name="Changes" comment="Version 0.0.8&#10;&#10;Changed codes in all functions&#10;Added version label&#10;redid the entire run and frames">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -26,24 +21,41 @@
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+    <option name="RESET_MODE" value="MIXED" />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 6
-}]]></component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;AlexiTrinune&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/AlexiTrinune/YTDL.git&quot;,
+    &quot;accountId&quot;: &quot;5ed3b924-7329-43cf-a647-58ae6b722dbe&quot;
+  }
+}</component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="DEPENDENCY_CHECKER_PROBLEMS_TAB" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 6
+}</component>
   <component name="ProjectId" id="33DRHEffEtUB9kZUk8neAlKrXat" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "Python.DownloadHere.executor": "Run",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "master"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Python.DownloadHere.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -59,6 +71,77 @@
       <option name="presentableId" value="Default" />
       <updated>1758849566510</updated>
     </task>
+    <task id="LOCAL-00001" summary="Version 0.0.5&#10;&#10;Added YTDLp">
+      <option name="closed" value="true" />
+      <created>1758850330525</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1758850330525</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Version 0.0.6&#10;&#10;Changed line 36 from . run to .Popen">
+      <option name="closed" value="true" />
+      <created>1769252066268</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1769252066268</updated>
+    </task>
+    <task id="LOCAL-00003" summary="Version 0.0.7&#10;&#10;returned to old ver">
+      <option name="closed" value="true" />
+      <created>1769252691940</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1769252691940</updated>
+    </task>
+    <task id="LOCAL-00004" summary="Version 0.0.7&#10;&#10;returned to old ver">
+      <option name="closed" value="true" />
+      <created>1769260264152</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1769260264152</updated>
+    </task>
+    <task id="LOCAL-00005" summary="Version 0.0.8&#10;&#10;Changed codes in all functions&#10;Added version label&#10;redid the entire run and frames">
+      <option name="closed" value="true" />
+      <created>1784794533936</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1784794533936</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="master" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Version 0.0.5&#10;&#10;Added YTDLp" />
+    <MESSAGE value="Version 0.0.6&#10;&#10;Changed line 36 from . run to .Popen" />
+    <MESSAGE value="Version 0.0.7&#10;&#10;returned to old ver" />
+    <MESSAGE value="Version 0.0.8&#10;&#10;Changed codes in all functions&#10;Added version label&#10;redid the entire run and frames" />
+    <option name="LAST_COMMIT_MESSAGE" value="Version 0.0.8&#10;&#10;Changed codes in all functions&#10;Added version label&#10;redid the entire run and frames" />
   </component>
 </project>
