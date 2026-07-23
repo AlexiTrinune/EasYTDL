@@ -1,11 +1,13 @@
 import os
-import subprocess
 import sys
-import re
 import tkinter as tk
+import threading
+import yt_dlp
+from yt_dlp import YoutubeDL
 from pathlib import Path
 
-GUI_VERSION = "0.0.8"
+GUI_VERSION = "0.0.9"
+last_percent = ""
 
 #Text updates in GUI
 class ConsoleRedirector:
@@ -27,8 +29,7 @@ root.resizable(False, False)
 droppoint = Path.home() / "Downloads" / "Video Downloads" # Video destination (fixed to Downloads folder now)
 print(droppoint)
 
-import threading
-from yt_dlp import YoutubeDL
+
 
 def run_youtube_dl(input_url):
     threading.Thread(
@@ -39,26 +40,35 @@ def run_youtube_dl(input_url):
 
 
 def download_video(input_url):
+    global last_percent
+    last_percent = ""
+
     if not os.path.exists(droppoint):
         os.makedirs(droppoint)
 
     print("Starting download...")
 
     def progress_hook(d):
+        global last_percent
+
         if d["status"] == "downloading":
             percent = d.get("_percent_str", "").strip()
             speed = d.get("_speed_str", "").strip()
             eta = d.get("_eta_str", "").strip()
 
-            print(f"\rDownloading: {percent} | {speed} | ETA: {eta}", end="")
+            if percent != last_percent:
+                last_percent = percent
+                print(f"Downloading: {percent} | {speed} | ETA: {eta}")
 
         elif d["status"] == "finished":
-            print("\nDownload complete. Processing video...")
+            print("Download complete.")
+            print("Processing video...")
 
     ydl_opts = {
         "format": "best",
         "outtmpl": os.path.join(droppoint, "%(title)s.%(ext)s"),
         "progress_hooks": [progress_hook],
+        "noprogress": False,
     }
 
     try:
@@ -85,22 +95,25 @@ def show_finish_window():
     ok_button.pack()
 
 def update_ytdl():
-    print("Starting Update")
-
-    cmd = ["yt-dlp.exe", "-U", "-vU", "--no-check-certificate"]
+    print("Checking for updates...")
 
     try:
         result = subprocess.run(
-            cmd,
+            [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"],
             capture_output=True,
             text=True
         )
 
-        print("Return code:", result.returncode)
         print(result.stdout)
 
         if result.stderr:
             print(result.stderr)
+
+        version_label.config(
+            text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}"
+        )
+
+        print("Update complete.")
 
     except Exception as e:
         print(f"Error: {e}")
@@ -112,15 +125,7 @@ def open_folder():
     os.startfile(droppoint)  # download folder
 
 def get_ytdlp_version():
-    try:
-        result = subprocess.run(
-            ["yt-dlp.exe", "--version"],
-            capture_output=True,
-            text=True
-        )
-        return result.stdout.strip()
-    except Exception:
-        return "Unknown"
+    return yt_dlp.version.__version__
 
 # Create a label and text box for the input URL, and move the download button beside it
 url_frame = tk.Frame(root)
