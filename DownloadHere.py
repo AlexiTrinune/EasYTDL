@@ -6,7 +6,7 @@ import yt_dlp
 from yt_dlp import YoutubeDL
 from pathlib import Path
 
-GUI_VERSION = "0.0.9"
+GUI_VERSION = "0.9.1"
 last_percent = ""
 
 #Text updates in GUI
@@ -94,29 +94,29 @@ def show_finish_window():
     ok_button = tk.Button(finish, text="OK", command=finish.destroy)
     ok_button.pack()
 
-def update_ytdl():
-    print("Checking for updates...")
-
-    try:
-        result = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"],
-            capture_output=True,
-            text=True
-        )
-
-        print(result.stdout)
-
-        if result.stderr:
-            print(result.stderr)
-
-        version_label.config(
-            text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}"
-        )
-
-        print("Update complete.")
-
-    except Exception as e:
-        print(f"Error: {e}")
+# def update_ytdl():
+#     print("Checking for updates...")
+#
+#     try:
+#         result = subprocess.run(
+#             [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"],
+#             capture_output=True,
+#             text=True
+#         )
+#
+#         print(result.stdout)
+#
+#         if result.stderr:
+#             print(result.stderr)
+#
+#         version_label.config(
+#             text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}"
+#         )
+#
+#         print("Update complete.")
+#
+#     except Exception as e:
+#         print(f"Error: {e}")
 
 def open_folder():
     print("opening download folder")
@@ -141,9 +141,9 @@ url_entry.pack(side=tk.LEFT, padx=5)
 run_button = tk.Button(url_frame, text="Download", command=lambda: run_youtube_dl(url_entry.get()))
 run_button.pack(side=tk.RIGHT)
 
-# Create a button to update yt-dlp
-update_button = tk.Button(root, text="Update YTDL", command=update_ytdl)
-update_button.pack(pady=5)
+# # Create a button to update yt-dlp
+# update_button = tk.Button(root, text="Update YTDL", command=update_ytdl)
+# update_button.pack(pady=5)
 
 # Create a button to open the destination folder
 open_button = tk.Button(root, text="Open Folder", command=open_folder)
