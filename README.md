@@ -1,11 +1,22 @@
-GUI for YTDLp<br>
+# EasYTDL v0.9.2
 
-Dependencies:<br>
+A simple Windows GUI for downloading YouTube videos with `yt-dlp`.
 
-<s>-Download YTDL from https://github.com/yt-dlp/yt-dlp<br>
--Place the executable file in the folder with DownloadHere<br></s>
-Not necessary anymore changed code to use py extension
-<br>
--Use GUI for shit if you're lazy to use console<br>
--Options left default for now, selectables later<br>
--YTDPL updates itself + an update button incase
+## Requirements
+
+- Python 3
+- `yt-dlp`
+
+Install dependencies:
+
+```powershell
+python -m pip install yt-dlp
+```
+
+## Run
+
+```powershell
+python EasYTDL.py
+```
+
+Downloaded videos are saved to `Downloads/Video Downloads`.

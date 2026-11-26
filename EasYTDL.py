@@ -6,7 +6,7 @@ import yt_dlp
 from yt_dlp import YoutubeDL
 from pathlib import Path
 
-GUI_VERSION = "0.9.1"
+GUI_VERSION = "0.9.2"
 last_percent = ""
 
 #Text updates in GUI
@@ -22,7 +22,7 @@ class ConsoleRedirector:
         pass # Required for file-like objects
 
 root = tk.Tk()
-root.title("YTD")
+root.title("EasYTDL")
 root.geometry("650x520") # set the window size to 650x520
 root.resizable(False, False)
 
