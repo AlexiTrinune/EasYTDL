@@ -1,9 +1,10 @@
-# EasYTDL v0.9.3
+# EasYTDL v0.9.4
 
 A simple Windows GUI for downloading YouTube videos with `yt-dlp`.
 
 ## Version notes
 
+- **v0.9.4**: Restored yt-dlp updates for Python installs; standalone executables explain the update limitation.
 - **v0.9.3**: Added the ability to cancel an active download.
 
 ## Requirements
@@ -25,6 +26,7 @@ python EasYTDL.py
 
 Downloaded videos are saved to `Downloads/Video Downloads`.
 Use **Cancel** to stop an active download.
+Use **Update yt-dlp** when running from Python to update the current Python environment. The standalone EXE bundles yt-dlp and must be replaced with a newer EXE to update it.
 
 ## Build a Windows executable
 

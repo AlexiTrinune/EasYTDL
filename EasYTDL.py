@@ -1,12 +1,14 @@
 import os
 import sys
+import subprocess
 import tkinter as tk
+from tkinter import messagebox
 import threading
 import yt_dlp
 from yt_dlp import YoutubeDL
 from pathlib import Path
 
-GUI_VERSION = "0.9.3"
+GUI_VERSION = "0.9.4"
 last_percent = ""
 download_cancel_event = threading.Event()
 download_thread = None
@@ -42,6 +44,7 @@ def run_youtube_dl(input_url):
     download_cancel_event.clear()
     run_button.config(state=tk.DISABLED)
     cancel_button.config(state=tk.NORMAL)
+    update_button.config(state=tk.DISABLED)
     download_thread = threading.Thread(
         target=download_video,
         args=(input_url,),
@@ -109,6 +112,7 @@ def download_video(input_url):
     finally:
         root.after(0, lambda: run_button.config(state=tk.NORMAL))
         root.after(0, lambda: cancel_button.config(state=tk.DISABLED))
+        root.after(0, lambda: update_button.config(state=tk.NORMAL))
 
 def show_finish_window():
     # Show the finish window
@@ -123,29 +127,66 @@ def show_finish_window():
     ok_button = tk.Button(finish, text="OK", command=finish.destroy)
     ok_button.pack()
 
-# def update_ytdl():
-#     print("Checking for updates...")
-#
-#     try:
-#         result = subprocess.run(
-#             [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"],
-#             capture_output=True,
-#             text=True
-#         )
-#
-#         print(result.stdout)
-#
-#         if result.stderr:
-#             print(result.stderr)
-#
-#         version_label.config(
-#             text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}"
-#         )
-#
-#         print("Update complete.")
-#
-#     except Exception as e:
-#         print(f"Error: {e}")
+def update_ytdl():
+    if getattr(sys, "frozen", False):
+        messagebox.showinfo(
+            "Update yt-dlp",
+            "The standalone executable bundles yt-dlp and cannot update it separately. Download the latest EasYTDL executable instead.",
+        )
+        return
+
+    if download_thread is not None and download_thread.is_alive():
+        return
+
+    run_button.config(state=tk.DISABLED)
+    update_button.config(state=tk.DISABLED)
+    threading.Thread(target=update_ytdlp_worker, daemon=True).start()
+
+
+def update_ytdlp_worker():
+    print("Checking for yt-dlp updates...")
+
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        if result.stdout:
+            print(result.stdout.rstrip())
+        if result.stderr:
+            print(result.stderr.rstrip())
+        if result.returncode != 0:
+            print(f"yt-dlp update failed with exit code {result.returncode}.")
+            return
+
+        version_result = subprocess.run(
+            [sys.executable, "-m", "yt_dlp", "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if version_result.returncode != 0:
+            print(f"Unable to verify yt-dlp version: {version_result.stderr.strip()}")
+            return
+
+        updated_version = version_result.stdout.strip()
+        root.after(
+            0,
+            lambda: version_label.config(
+                text=f"YT-DLP: {updated_version}    |    GUI: v{GUI_VERSION}"
+            ),
+        )
+        print(
+            f"yt-dlp is now version {updated_version}. Restart the app to use the updated package."
+        )
+    except OSError as e:
+        print(f"Error running the yt-dlp update: {e}")
+    finally:
+        root.after(0, lambda: run_button.config(state=tk.NORMAL))
+        root.after(0, lambda: update_button.config(state=tk.NORMAL))
 
 def open_folder():
     print("opening download folder")
@@ -174,9 +215,8 @@ run_button.pack(side=tk.RIGHT)
 cancel_button = tk.Button(url_frame, text="Cancel", command=cancel_download, state=tk.DISABLED)
 cancel_button.pack(side=tk.RIGHT, padx=5)
 
-# # Create a button to update yt-dlp
-# update_button = tk.Button(root, text="Update YTDL", command=update_ytdl)
-# update_button.pack(pady=5)
+update_button = tk.Button(root, text="Update yt-dlp", command=update_ytdl)
+update_button.pack(pady=5)
 
 # Create a button to open the destination folder
 open_button = tk.Button(root, text="Open Folder", command=open_folder)
