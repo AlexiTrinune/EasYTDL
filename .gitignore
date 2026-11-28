@@ -8,3 +8,4 @@ dist/*
 *.spec
 *.exe
 !dist/EasYTDL.exe
+!dist/EasYTDL_v*.exe

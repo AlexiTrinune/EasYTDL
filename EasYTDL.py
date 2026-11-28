@@ -1,16 +1,20 @@
 import os
 import sys
-import subprocess
+import json
+import re
 import tkinter as tk
 from tkinter import messagebox, ttk
 import threading
+from urllib.request import Request, urlopen
 import yt_dlp
 from yt_dlp import YoutubeDL
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-GUI_VERSION = "0.9.5"
+GUI_VERSION = "0.9.6"
 PLAYLIST_ITEM_LIMIT = 20
+YTDLP_LATEST_RELEASE_URL = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
+EASYTDL_LATEST_SOURCE_URL = "https://raw.githubusercontent.com/AlexiTrinune/EasYTDL/master/EasYTDL.py"
 QUALITY_FORMATS = {
     "Best available": "best",
     "2160p or lower": "bestvideo[height<=2160]+bestaudio/best[height<=2160]",
@@ -61,7 +65,6 @@ def run_youtube_dl(input_url):
     download_cancel_event.clear()
     run_button.config(state=tk.DISABLED)
     cancel_button.config(state=tk.NORMAL)
-    update_button.config(state=tk.DISABLED)
 
     if has_playlist_link(input_url):
         print("Loading playlist items...")
@@ -174,6 +177,10 @@ def show_playlist_selection(input_url, selected_quality, entries):
     selection_window.title("Select playlist items")
     selection_window.geometry("560x440")
     selection_window.transient(root)
+    selection_window.update_idletasks()
+    x = root.winfo_rootx() + (root.winfo_width() - selection_window.winfo_width()) // 2
+    y = root.winfo_rooty() + (root.winfo_height() - selection_window.winfo_height()) // 2
+    selection_window.geometry(f"+{x}+{y}")
 
     tk.Label(
         selection_window,
@@ -287,7 +294,6 @@ def show_playlist_selection(input_url, selected_quality, entries):
 def reset_download_controls():
     run_button.config(state=tk.NORMAL)
     cancel_button.config(state=tk.DISABLED)
-    update_button.config(state=tk.NORMAL)
 
 
 # Request cancellation of the active download or playlist load.
@@ -367,68 +373,125 @@ def show_finish_window():
     ok_button = tk.Button(finish, text="OK", command=finish.destroy)
     ok_button.pack()
 
-# Start the yt-dlp update unless running from the standalone executable.
-def update_ytdl():
-    if getattr(sys, "frozen", False):
-        messagebox.showinfo(
-            "Update yt-dlp",
-            "The standalone executable bundles yt-dlp and cannot update it separately. Download the latest EasYTDL executable instead.",
-        )
+def get_latest_ytdlp_version():
+    request = Request(
+        YTDLP_LATEST_RELEASE_URL,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "EasYTDL",
+        },
+    )
+    with urlopen(request, timeout=10) as response:
+        release = json.load(response)
+
+    if not isinstance(release, dict):
+        raise ValueError("GitHub returned an unexpected release response.")
+
+    latest_version = release.get("tag_name")
+    if not isinstance(latest_version, str) or not latest_version:
+        raise ValueError("GitHub's latest release did not include a version tag.")
+    return latest_version
+
+
+def get_latest_gui_version():
+    request = Request(
+        EASYTDL_LATEST_SOURCE_URL,
+        headers={"User-Agent": "EasYTDL"},
+    )
+    with urlopen(request, timeout=10) as response:
+        source = response.read().decode("utf-8")
+
+    version_match = re.search(
+        r'(?m)^GUI_VERSION\s*=\s*["\']([^"\']+)["\']\s*$',
+        source,
+    )
+    if not version_match:
+        raise ValueError("GitHub's EasYTDL source did not include GUI_VERSION.")
+    return version_match.group(1)
+
+
+def parse_version(version):
+    normalized_version = version[1:] if version.startswith("v") else version
+    parts = normalized_version.split(".")
+    if not parts or any(not part.isdecimal() for part in parts):
+        raise ValueError(f"Unsupported version format: {version}")
+    return tuple(int(part) for part in parts)
+
+
+def is_newer_version(latest_version, current_version):
+    latest_parts = parse_version(latest_version)
+    current_parts = parse_version(current_version)
+    width = max(len(latest_parts), len(current_parts))
+    latest_parts += (0,) * (width - len(latest_parts))
+    current_parts += (0,) * (width - len(current_parts))
+    return latest_parts > current_parts
+
+
+def get_version_status(current_version, latest_version):
+    if is_newer_version(latest_version, current_version):
+        return "update available"
+    if is_newer_version(current_version, latest_version):
+        return "current is newer"
+    return "up to date"
+
+
+version_check_in_progress = False
+
+
+def check_versions(event):
+    global version_check_in_progress
+    if version_check_in_progress:
         return
 
-    if download_thread is not None and download_thread.is_alive():
-        return
+    version_check_in_progress = True
+    event.widget.config(
+        text="Checking GitHub versions...",
+        fg="gray",
+        cursor="watch",
+    )
+    threading.Thread(target=check_versions_worker, daemon=True).start()
 
-    run_button.config(state=tk.DISABLED)
-    update_button.config(state=tk.DISABLED)
-    threading.Thread(target=update_ytdlp_worker, daemon=True).start()
 
-
-# Upgrade yt-dlp and update the version shown in the GUI.
-def update_ytdlp_worker():
-    print("Checking for yt-dlp updates...")
-
+def check_versions_worker():
     try:
-        result = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp"],
-            capture_output=True,
-            text=True,
-            check=False,
+        current_ytdlp_version = get_ytdlp_version()
+        latest_ytdlp_version = get_latest_ytdlp_version()
+        latest_gui_version = get_latest_gui_version()
+        text = (
+            f"YT-DLP: {current_ytdlp_version} "
+            f"(latest {latest_ytdlp_version}; "
+            f"{get_version_status(current_ytdlp_version, latest_ytdlp_version)})\n"
+            f"GUI: v{GUI_VERSION} "
+            f"(latest v{latest_gui_version}; "
+            f"{get_version_status(GUI_VERSION, latest_gui_version)})"
         )
-
-        if result.stdout:
-            print(result.stdout.rstrip())
-        if result.stderr:
-            print(result.stderr.rstrip())
-        if result.returncode != 0:
-            print(f"yt-dlp update failed with exit code {result.returncode}.")
-            return
-
-        version_result = subprocess.run(
-            [sys.executable, "-m", "yt_dlp", "--version"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if version_result.returncode != 0:
-            print(f"Unable to verify yt-dlp version: {version_result.stderr.strip()}")
-            return
-
-        updated_version = version_result.stdout.strip()
+        root.after(0, lambda text=text: finish_version_check(text))
+    except (OSError, ValueError) as error:
         root.after(
             0,
-            lambda: version_label.config(
-                text=f"YT-DLP: {updated_version}    |    GUI: v{GUI_VERSION}"
-            ),
+            lambda error=error: fail_version_check(error),
         )
-        print(
-            f"yt-dlp is now version {updated_version}. Restart the app to use the updated package."
-        )
-    except OSError as e:
-        print(f"Error running the yt-dlp update: {e}")
-    finally:
-        root.after(0, lambda: run_button.config(state=tk.NORMAL))
-        root.after(0, lambda: update_button.config(state=tk.NORMAL))
+
+
+def finish_version_check(text):
+    global version_check_in_progress
+    version_label.config(text=text, fg="blue", cursor="hand2")
+    version_check_in_progress = False
+
+
+def fail_version_check(error):
+    global version_check_in_progress
+    version_label.config(
+        text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}",
+        fg="blue",
+        cursor="hand2",
+    )
+    version_check_in_progress = False
+    messagebox.showerror(
+        "Version check failed",
+        f"Could not check GitHub versions:\n{error}",
+        parent=root,
+    )
 
 # Open the folder where downloaded videos are saved.
 def open_folder():
@@ -488,15 +551,12 @@ cancel_button = tk.Button(
 )
 cancel_button.pack(side=tk.LEFT, padx=(5, 0))
 
-# Place the update and folder actions together.
+# Place the folder action below the download controls.
 action_frame = tk.Frame(root)
 action_frame.pack(pady=5)
 
-update_button = tk.Button(action_frame, text="Update", command=update_ytdl)
-update_button.pack(side=tk.LEFT, padx=(0, 5))
-
 open_button = tk.Button(action_frame, text="Open Folder", command=open_folder)
-open_button.pack(side=tk.LEFT, padx=(5, 0))
+open_button.pack()
 
 # Frame to hold the output
 output_frame = tk.Frame(root)
@@ -519,8 +579,12 @@ version_label = tk.Label(
     root,
     text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}",
     font=("Segoe UI", 8),
-    fg="gray"
+    fg="blue",
+    cursor="hand2",
+    wraplength=580,
+    justify=tk.CENTER,
 )
 version_label.pack(side=tk.BOTTOM, pady=(0, 5))
+version_label.bind("<Button-1>", check_versions)
 
 root.mainloop()
