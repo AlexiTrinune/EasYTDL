@@ -435,61 +435,66 @@ def get_version_status(current_version, latest_version):
     return "up to date"
 
 
-version_check_in_progress = False
+version_checks_in_progress = set()
 
 
-def check_versions(event):
-    global version_check_in_progress
-    if version_check_in_progress:
+def check_version(event, version_type):
+    if version_type in version_checks_in_progress:
         return
 
-    version_check_in_progress = True
+    version_checks_in_progress.add(version_type)
+    version_name = "YT-DLP" if version_type == "ytdlp" else "GUI"
     event.widget.config(
-        text="Checking GitHub versions...",
+        text=f"Checking {version_name}...",
         fg="gray",
         cursor="watch",
     )
-    threading.Thread(target=check_versions_worker, daemon=True).start()
+    threading.Thread(
+        target=check_version_worker,
+        args=(version_type,),
+        daemon=True,
+    ).start()
 
 
-def check_versions_worker():
+def check_version_worker(version_type):
     try:
-        current_ytdlp_version = get_ytdlp_version()
-        latest_ytdlp_version = get_latest_ytdlp_version()
-        latest_gui_version = get_latest_gui_version()
-        text = (
-            f"YT-DLP: {current_ytdlp_version} "
-            f"(latest {latest_ytdlp_version}; "
-            f"{get_version_status(current_ytdlp_version, latest_ytdlp_version)})\n"
-            f"GUI: v{GUI_VERSION} "
-            f"(latest v{latest_gui_version}; "
-            f"{get_version_status(GUI_VERSION, latest_gui_version)})"
-        )
-        root.after(0, lambda text=text: finish_version_check(text))
+        if version_type == "ytdlp":
+            current_version = get_ytdlp_version()
+            latest_version = get_latest_ytdlp_version()
+            label_text = (
+                f"YT-DLP: {current_version} "
+                f"(latest {latest_version}; "
+                f"{get_version_status(current_version, latest_version)})"
+            )
+        else:
+            current_version = GUI_VERSION
+            latest_version = get_latest_gui_version()
+            label_text = (
+                f"GUI: v{current_version} "
+                f"(latest v{latest_version}; "
+                f"{get_version_status(current_version, latest_version)})"
+            )
+        root.after(0, finish_version_check, version_type, label_text)
     except (OSError, ValueError) as error:
-        root.after(
-            0,
-            lambda error=error: fail_version_check(error),
-        )
+        root.after(0, fail_version_check, version_type, str(error))
 
 
-def finish_version_check(text):
-    global version_check_in_progress
-    version_label.config(text=text, fg="blue", cursor="hand2")
-    version_check_in_progress = False
+def finish_version_check(version_type, text):
+    version_labels[version_type].config(text=text, fg="blue", cursor="hand2")
+    version_checks_in_progress.discard(version_type)
 
 
-def fail_version_check(error):
-    global version_check_in_progress
-    version_label.config(
-        text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}",
+def fail_version_check(version_type, error):
+    version_name = "YT-DLP" if version_type == "ytdlp" else "GUI"
+    version_labels[version_type].config(
+        text=version_label_texts[version_type],
         fg="blue",
         cursor="hand2",
     )
-    version_check_in_progress = False
+    version_checks_in_progress.discard(version_type)
     messagebox.showerror(
-        "Version check failed",
-        f"Could not check GitHub versions:\n{error}",
+        f"{version_name} version check failed",
+        f"Could not check the latest {version_name} version from GitHub:\n{error}",
         parent=root,
     )
 
@@ -574,17 +579,48 @@ output_text.config(yscrollcommand=scrollbar.set)
 # Redirect sys.stdout to the custom ConsoleRedirector
 sys.stdout = ConsoleRedirector(output_text)
 
-# Version information
-version_label = tk.Label(
-    root,
-    text=f"YT-DLP: {get_ytdlp_version()}    |    GUI: v{GUI_VERSION}",
+# Clickable version labels
+version_frame = tk.Frame(root)
+version_frame.pack(side=tk.BOTTOM, pady=(0, 5))
+
+ytdlp_version_label = tk.Label(
+    version_frame,
+    text=f"YT-DLP: {get_ytdlp_version()}",
     font=("Segoe UI", 8),
     fg="blue",
     cursor="hand2",
-    wraplength=580,
+    wraplength=280,
     justify=tk.CENTER,
 )
-version_label.pack(side=tk.BOTTOM, pady=(0, 5))
-version_label.bind("<Button-1>", check_versions)
+ytdlp_version_label.pack(side=tk.LEFT, padx=(0, 8))
+
+gui_version_label = tk.Label(
+    version_frame,
+    text=f"GUI: v{GUI_VERSION}",
+    font=("Segoe UI", 8),
+    fg="gray",
+    cursor="hand2",
+    wraplength=280,
+    justify=tk.CENTER,
+)
+gui_version_label.pack(side=tk.LEFT)
+
+version_labels = {
+    "ytdlp": ytdlp_version_label,
+    "gui": gui_version_label,
+}
+version_label_texts = {
+    "ytdlp": f"YT-DLP: {get_ytdlp_version()}",
+    "gui": f"GUI: v{GUI_VERSION}",
+}
+
+ytdlp_version_label.bind(
+    "<Button-1>",
+    lambda event: check_version(event, "ytdlp"),
+)
+gui_version_label.bind(
+    "<Button-1>",
+    lambda event: check_version(event, "gui"),
+)
 
 root.mainloop()
