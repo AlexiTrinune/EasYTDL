@@ -2,6 +2,9 @@
 .idea/
 __pycache__/
 build/
-dist/
+dist/*
+!dist/
+dist/*
 *.spec
 *.exe
+!dist/EasYTDL.exe
