@@ -6,8 +6,10 @@ import yt_dlp
 from yt_dlp import YoutubeDL
 from pathlib import Path
 
-GUI_VERSION = "0.9.2"
+GUI_VERSION = "0.9.3"
 last_percent = ""
+download_cancel_event = threading.Event()
+download_thread = None
 
 #Text updates in GUI
 class ConsoleRedirector:
@@ -32,11 +34,27 @@ print(droppoint)
 
 
 def run_youtube_dl(input_url):
-    threading.Thread(
+    global download_thread
+
+    if download_thread is not None and download_thread.is_alive():
+        return
+
+    download_cancel_event.clear()
+    run_button.config(state=tk.DISABLED)
+    cancel_button.config(state=tk.NORMAL)
+    download_thread = threading.Thread(
         target=download_video,
         args=(input_url,),
         daemon=True
-    ).start()
+    )
+    download_thread.start()
+
+
+def cancel_download():
+    if download_thread is not None and download_thread.is_alive():
+        download_cancel_event.set()
+        cancel_button.config(state=tk.DISABLED)
+        print("Cancelling download...")
 
 
 def download_video(input_url):
@@ -50,6 +68,9 @@ def download_video(input_url):
 
     def progress_hook(d):
         global last_percent
+
+        if download_cancel_event.is_set():
+            raise yt_dlp.utils.DownloadCancelled("Download cancelled by user")
 
         if d["status"] == "downloading":
             percent = d.get("_percent_str", "").strip()
@@ -75,11 +96,19 @@ def download_video(input_url):
         with YoutubeDL(ydl_opts) as ydl:
             ydl.download([input_url])
 
+        if download_cancel_event.is_set():
+            print("Download cancelled.")
+            return
         print("Finished!")
         root.after(0, show_finish_window)
 
+    except yt_dlp.utils.DownloadCancelled:
+        print("Download cancelled.")
     except Exception as e:
         print(f"Error: {e}")
+    finally:
+        root.after(0, lambda: run_button.config(state=tk.NORMAL))
+        root.after(0, lambda: cancel_button.config(state=tk.DISABLED))
 
 def show_finish_window():
     # Show the finish window
@@ -140,6 +169,10 @@ url_entry.pack(side=tk.LEFT, padx=5)
 # Create a button to trigger the download
 run_button = tk.Button(url_frame, text="Download", command=lambda: run_youtube_dl(url_entry.get()))
 run_button.pack(side=tk.RIGHT)
+
+# Create a button to cancel current download
+cancel_button = tk.Button(url_frame, text="Cancel", command=cancel_download, state=tk.DISABLED)
+cancel_button.pack(side=tk.RIGHT, padx=5)
 
 # # Create a button to update yt-dlp
 # update_button = tk.Button(root, text="Update YTDL", command=update_ytdl)
