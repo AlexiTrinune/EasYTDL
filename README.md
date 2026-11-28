@@ -11,12 +11,15 @@ A simple Windows GUI for downloading YouTube videos with `yt-dlp`.
 
 - Python 3
 - `yt-dlp`
+- A supported JavaScript runtime (such as Deno) for YouTube challenge solving
 
 Install dependencies:
 
 ```powershell
 python -m pip install yt-dlp
 ```
+
+The app enables yt-dlp's `ejs:github` remote component to solve YouTube's JavaScript challenges. Make sure Deno is installed and available on `PATH`.
 
 ## Run
 

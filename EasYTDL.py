@@ -90,6 +90,7 @@ def download_video(input_url):
 
     ydl_opts = {
         "format": "best",
+        "remote_components": ["ejs:github"],
         "outtmpl": os.path.join(droppoint, "%(title)s.%(ext)s"),
         "progress_hooks": [progress_hook],
         "noprogress": False,
@@ -215,7 +216,7 @@ run_button.pack(side=tk.RIGHT)
 cancel_button = tk.Button(url_frame, text="Cancel", command=cancel_download, state=tk.DISABLED)
 cancel_button.pack(side=tk.RIGHT, padx=5)
 
-update_button = tk.Button(root, text="Update yt-dlp", command=update_ytdl)
+update_button = tk.Button(root, text="Update", command=update_ytdl)
 update_button.pack(pady=5)
 
 # Create a button to open the destination folder
